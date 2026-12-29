@@ -22,6 +22,8 @@ import com.example.ai.VoiceProfiles
 import com.example.voice.AssistantAccessibilityService
 import com.example.voice.AssistantDeviceAdminReceiver
 import com.example.voice.AssistantForegroundService
+import com.example.voice.GeminiLiveCallService
+import com.example.voice.GeminiLiveCallStatus
 import com.example.voice.OverlayOrbService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +66,7 @@ data class ZainUiState(
     val isTestingConnection: Boolean = false,
     val useAiVoice: Boolean = true,
     val selectedMaleVoice: String = "Charon",
+    val liveCallStatus: GeminiLiveCallStatus = GeminiLiveCallStatus(),
     val status: SystemStatus = SystemStatus(),
     val facts: List<String> = emptyList(),
     val history: List<ChatTurn> = emptyList()
@@ -112,6 +115,11 @@ class ZainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun observeLiveFlows() {
+        viewModelScope.launch {
+            GeminiLiveCallService.callStatus.collect { callStatus ->
+                _uiState.update { it.copy(liveCallStatus = callStatus) }
+            }
+        }
         viewModelScope.launch {
             combine(
                 AssistantMemoryStore.facts,

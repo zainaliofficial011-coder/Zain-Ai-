@@ -79,6 +79,12 @@
             android:foregroundServiceType="microphone" />
 
         <service
+            android:name=".voice.GeminiLiveCallService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
             android:name=".voice.AssistantAccessibilityService"
             android:exported="false"
             android:label="@string/app_name"

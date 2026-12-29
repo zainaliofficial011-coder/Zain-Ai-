@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ai.AiProvider
 import com.example.ai.OrbVisualState
 import com.example.ai.VoiceProfiles
+import com.example.voice.GeminiLiveCallStatus
 import com.example.ui.ZainUiState
 import com.example.ui.theme.EmeraldActive
 import com.example.ui.theme.HairlineBorder
@@ -81,6 +82,7 @@ fun VoiceSettingsScreen(
     onSelectVoice: (String) -> Unit,
     onTestVoice: () -> Unit,
     onStopVoice: () -> Unit,
+    onToggleGeminiLiveCall: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var apiKeyDraft by rememberSaveable { mutableStateOf(uiState.apiKey) }
@@ -349,6 +351,74 @@ fun VoiceSettingsScreen(
                             color = InkPrimary
                         )
                     }
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Gemini Live Call",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = InkPrimary
+                )
+                Text(
+                    text = "Gemini Live direct audio use karta hai—Android SpeechRecognizer ya purana TTS call mein use nahi hota. App background mein bhi chalegi; notification se call end karein.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkSecondary
+                )
+                val callStatus = uiState.liveCallStatus
+                if (callStatus.message.isNotBlank()) {
+                    Text(
+                        text = callStatus.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (callStatus.phase == GeminiLiveCallStatus.Phase.FAILED) {
+                            InkPrimary
+                        } else {
+                            SapphireCyan
+                        }
+                    )
+                }
+                Button(
+                    onClick = onToggleGeminiLiveCall,
+                    enabled = callStatus.isActive ||
+                        (uiState.provider == AiProvider.GOOGLE_AI_STUDIO && uiState.apiKey.isNotBlank()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("gemini_live_call_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (callStatus.isActive) EmeraldActive else SapphireCyan,
+                        contentColor = OnAccentWhite
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (callStatus.isActive) Icons.Rounded.Stop else Icons.Rounded.RecordVoiceOver,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (callStatus.isActive) "End Gemini Live Call" else "Start Gemini Live Call",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (uiState.provider != AiProvider.GOOGLE_AI_STUDIO || uiState.apiKey.isBlank()) {
+                    Text(
+                        text = "Google AI Studio select karke API key save karein.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
                 }
             }
         }

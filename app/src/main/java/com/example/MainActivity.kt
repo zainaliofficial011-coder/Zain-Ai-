@@ -77,6 +77,7 @@ import com.example.ui.theme.SapphireLight
 import com.example.ui.theme.ZainVoiceAITheme
 import com.example.voice.AssistantDeviceAdminReceiver
 import com.example.voice.AssistantForegroundService
+import com.example.voice.GeminiLiveCallService
 import com.example.voice.OverlayOrbService
 
 class MainActivity : ComponentActivity() {
@@ -223,6 +224,43 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
         viewModel.refreshSystemStatus()
     }
 
+    fun toggleGeminiLiveCall() {
+        if (uiState.liveCallStatus.isActive) {
+            context.startService(
+                Intent(context, GeminiLiveCallService::class.java)
+                    .setAction(GeminiLiveCallService.ACTION_STOP)
+            )
+            return
+        }
+        val hasMic = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasMic) {
+            permissionLauncher.launch(requiredPermissions)
+            return
+        }
+        if (uiState.provider != com.example.ai.AiProvider.GOOGLE_AI_STUDIO || uiState.apiKey.isBlank()) {
+            Toast.makeText(
+                context,
+                "Gemini Live ke liye Google AI Studio provider aur saved API key chahiye.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        viewModel.stopVoice()
+        context.getSharedPreferences(AssistantPrefs.NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(AssistantPrefs.KEY_ALWAYS_ON, false)
+            .apply()
+        context.stopService(Intent(context, AssistantForegroundService::class.java))
+        context.stopService(Intent(context, OverlayOrbService::class.java))
+        ContextCompat.startForegroundService(
+            context,
+            Intent(context, GeminiLiveCallService::class.java)
+        )
+    }
+
     fun openAccessibility() {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         Toast.makeText(context, "List mein 'Zain Voice AI' ON karein", Toast.LENGTH_LONG).show()
@@ -297,6 +335,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                         onStartVoice = ::startVoice,
                         onToggleOrb = ::toggleFloatingOrb,
                         onToggleAlwaysOn = ::toggleAlwaysOn,
+                        onToggleGeminiLiveCall = ::toggleGeminiLiveCall,
                         onOpenAccessibility = ::openAccessibility,
                         onOpenDeviceAdmin = ::openDeviceAdmin,
                         onRequestPermissions = { permissionLauncher.launch(requiredPermissions) },
@@ -344,6 +383,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                     onStartVoice = ::startVoice,
                     onToggleOrb = ::toggleFloatingOrb,
                     onToggleAlwaysOn = ::toggleAlwaysOn,
+                    onToggleGeminiLiveCall = ::toggleGeminiLiveCall,
                     onOpenAccessibility = ::openAccessibility,
                     onOpenDeviceAdmin = ::openDeviceAdmin,
                     onRequestPermissions = { permissionLauncher.launch(requiredPermissions) },
@@ -361,6 +401,7 @@ private fun ZainTabContent(
     onStartVoice: (Boolean) -> Unit,
     onToggleOrb: () -> Unit,
     onToggleAlwaysOn: () -> Unit,
+    onToggleGeminiLiveCall: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenDeviceAdmin: () -> Unit,
     onRequestPermissions: () -> Unit,
@@ -410,6 +451,7 @@ private fun ZainTabContent(
             onSelectVoice = viewModel::selectMaleVoice,
             onTestVoice = viewModel::testMaleVoice,
             onStopVoice = viewModel::stopVoice,
+            onToggleGeminiLiveCall = onToggleGeminiLiveCall,
             modifier = modifier
         )
     }
