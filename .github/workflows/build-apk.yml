@@ -41,7 +41,7 @@ jobs:
           elif command -v sdkmanager >/dev/null 2>&1; then
             SDKMANAGER="$(command -v sdkmanager)"
           elif [ -x "$SDK_ROOT/tools/bin/sdkmanager" ]; then
-            SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
+            SDKMANAGER="$(command -v sdkmanager)"
           fi
 
           if [ -z "$SDKMANAGER" ]; then
@@ -70,7 +70,7 @@ jobs:
             echo "Generated temporary debug.keystore"
           fi
 
-      - name: Verify Firebase config (google-services.json)
+      - name: Restore Firebase config if available
         shell: bash
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -81,15 +81,14 @@ jobs:
             else
               printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\r\n ' | base64 -d > app/google-services.json
             fi
-            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
           fi
-          if [ ! -f app/google-services.json ]; then
-            echo "ERROR: app/google-services.json GitHub repo mein nahi hai!"
-            echo "Fix: AI Studio se app/google-services.json copy kar ke GitHub repo mein app/google-services.json upload karein, YA GitHub Settings -> Secrets -> Actions mein GOOGLE_SERVICES_JSON secret add karein."
-            exit 1
+
+          if [ -f app/google-services.json ]; then
+            python3 -m json.tool app/google-services.json > /dev/null
+            echo "Verified app/google-services.json ($(wc -c < app/google-services.json) bytes)"
+          else
+            echo "::warning::app/google-services.json is missing; building debug APK without Firebase config. Add it or set GOOGLE_SERVICES_JSON when Firebase features are needed."
           fi
-          python3 -m json.tool app/google-services.json > /dev/null
-          echo "Verified valid app/google-services.json ($(wc -c < app/google-services.json) bytes)"
 
       - name: Build Debug APK
         shell: bash
