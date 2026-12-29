@@ -1,0 +1,6 @@
+{
+  "name": "Zain Voice AI",
+  "description": "Roman Urdu and English AI voice assistant with a glowing floating orb (tap to talk with AI male voice, long press for silent actions), hands-free device controls, and local memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

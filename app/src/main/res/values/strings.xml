@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Zain Voice AI</string>
+    <string name="accessibility_service_description">Lets Zain Voice AI perform screen actions such as scrolling, tapping buttons, typing text, and navigating back when requested by voice.</string>
+    <string name="device_admin_explanation">Allows Zain Voice AI to lock your screen when you say lock screen.</string>
+    <string name="orb_notif_channel">Zain Floating Orb</string>
+    <string name="orb_notif_title">Zain Orb Active</string>
+    <string name="orb_notif_text">Tap = Baat + Kaam  •  Long Press = Silent Kaam</string>
+    <string name="always_on_notif_channel">Zain 24/7 Voice Listener</string>
+    <string name="always_on_notif_title">Zain Voice AI (Hey Zain)</string>
+    <string name="always_on_notif_text">Listening for Hey Zain</string>
+    <string name="action_stop">Band Karein</string>
+    <string name="tab_home">Orb</string>
+    <string name="tab_chat">Chat</string>
+    <string name="tab_controls">Controls</string>
+    <string name="tab_voice">Voice</string>
+</resources>

@@ -1,0 +1,303 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SwipeRight
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.example.ui.ZainUiState
+import com.example.ui.theme.CardSlate
+import com.example.ui.theme.NeonAmber
+import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.NeonEmerald
+import com.example.ui.theme.NeonIndigo
+import com.example.ui.theme.StrokeSubtle
+import com.example.ui.theme.TextSecondary
+
+@Composable
+fun ControlsScreen(
+    uiState: ZainUiState,
+    onToggleOrb: () -> Unit,
+    onToggleAlwaysOn: () -> Unit,
+    onOpenAccessibility: () -> Unit,
+    onOpenDeviceAdmin: () -> Unit,
+    onRequestPermissions: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Controls & Setup",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Floating orb, 24/7 Hey Zain aur phone control yahan se enable karein.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        ControlActionCard(
+            icon = Icons.Rounded.BubbleChart,
+            accent = NeonCyan,
+            title = "Floating AI Orb",
+            subtitle = if (uiState.status.overlayGranted) {
+                if (uiState.status.orbShowing) "Active on screen • Tap to hide" else "Ready • Tap to show on screen"
+            } else {
+                "Permission needed: Display over other apps"
+            },
+            badgeText = if (uiState.status.orbShowing) "ACTIVE" else if (uiState.status.overlayGranted) "READY" else "SETUP",
+            badgeColor = if (uiState.status.orbShowing) NeonEmerald else if (uiState.status.overlayGranted) NeonCyan else NeonAmber,
+            onClick = onToggleOrb,
+            testTag = "control_orb_card"
+        )
+
+        ControlActionCard(
+            icon = Icons.Rounded.Hearing,
+            accent = NeonIndigo,
+            title = "24/7 Hey Zain Listener",
+            subtitle = if (uiState.status.alwaysOnRunning) {
+                "Background mic listening for 'Hey Zain'"
+            } else {
+                "Hands-free wake word service"
+            },
+            badgeText = if (uiState.status.alwaysOnRunning) "ON" else "OFF",
+            badgeColor = if (uiState.status.alwaysOnRunning) NeonEmerald else TextSecondary,
+            onClick = onToggleAlwaysOn,
+            testTag = "control_247_card"
+        )
+
+        ControlActionCard(
+            icon = Icons.Rounded.AccessibilityNew,
+            accent = NeonCyan,
+            title = "Screen Control",
+            subtitle = "Scroll, click, type, back, home & WhatsApp Send automation",
+            badgeText = if (uiState.status.accessibilityEnabled) "ON" else "OFF",
+            badgeColor = if (uiState.status.accessibilityEnabled) NeonEmerald else NeonAmber,
+            onClick = onOpenAccessibility,
+            testTag = "control_accessibility_card"
+        )
+
+        ControlActionCard(
+            icon = Icons.Rounded.AdminPanelSettings,
+            accent = NeonIndigo,
+            title = "2nd Admin Screen Lock",
+            subtitle = "Allow Zain to lock the screen instantly on voice command",
+            badgeText = if (uiState.status.adminActive) "ON" else "OFF",
+            badgeColor = if (uiState.status.adminActive) NeonEmerald else TextSecondary,
+            onClick = onOpenDeviceAdmin,
+            testTag = "control_admin_card"
+        )
+
+        ControlActionCard(
+            icon = Icons.Rounded.Security,
+            accent = NeonEmerald,
+            title = "Core Permissions",
+            subtitle = "Mic, Phone Calls, SMS, Contacts, Camera & Notifications",
+            badgeText = if (uiState.status.micGranted) "GRANTED" else "ALLOW",
+            badgeColor = if (uiState.status.micGranted) NeonEmerald else NeonAmber,
+            onClick = onRequestPermissions,
+            testTag = "control_permissions_card"
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Floating Orb Gesture Guide
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = CardSlate,
+            border = BorderStroke(1.dp, StrokeSubtle)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "FLOATING ORB GESTURES",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NeonCyan
+                )
+                GestureRow(
+                    icon = Icons.Rounded.TouchApp,
+                    color = NeonCyan,
+                    title = "Single Tap — Talk & Act",
+                    detail = "Sunta hai, kaam karta hai, aur AI male voice mein jawab deta hai."
+                )
+                GestureRow(
+                    icon = Icons.Rounded.VolumeOff,
+                    color = NeonAmber,
+                    title = "Long Press — Silent Action",
+                    detail = "Vibration + amber glow. Sirf kaam karega aur bilkul chup rahega."
+                )
+                GestureRow(
+                    icon = Icons.Rounded.SwipeRight,
+                    color = NeonIndigo,
+                    title = "Drag & Snap",
+                    detail = "Screen par kahin bhi drag karein, kinare par khud chipak jayega."
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ControlActionCard(
+    icon: ImageVector,
+    accent: Color,
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    badgeColor: Color,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = MaterialTheme.shapes.large,
+        color = CardSlate,
+        border = BorderStroke(1.dp, StrokeSubtle)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = badgeColor.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = badgeColor,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GestureRow(
+    icon: ImageVector,
+    color: Color,
+    title: String,
+    detail: String
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+        }
+    }
+}
