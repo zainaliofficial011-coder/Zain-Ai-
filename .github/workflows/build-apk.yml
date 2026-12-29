@@ -70,26 +70,6 @@ jobs:
             echo "Generated temporary debug.keystore"
           fi
 
-      - name: Restore Firebase config if available
-        shell: bash
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
-              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            else
-              printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\r\n ' | base64 -d > app/google-services.json
-            fi
-          fi
-
-          if [ -f app/google-services.json ]; then
-            python3 -m json.tool app/google-services.json > /dev/null
-            echo "Verified app/google-services.json ($(wc -c < app/google-services.json) bytes)"
-          else
-            echo "::warning::app/google-services.json is missing; building debug APK without Firebase config. Add it or set GOOGLE_SERVICES_JSON when Firebase features are needed."
-          fi
-
       - name: Build Debug APK
         shell: bash
         run: |

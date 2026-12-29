@@ -45,21 +45,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ai.ChatTurn
 import com.example.ui.ZainUiState
-import com.example.ui.theme.CardSlate
-import com.example.ui.theme.CardSlateHigh
-import com.example.ui.theme.NeonAmber
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonIndigo
-import com.example.ui.theme.NeonRose
-import com.example.ui.theme.OnNeonDark
-import com.example.ui.theme.StrokeSubtle
-import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.AmberSilent
+import com.example.ui.theme.HairlineBorder
+import com.example.ui.theme.IndigoSoft
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.OnAccentWhite
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RoseListening
+import com.example.ui.theme.SapphireCyan
+import com.example.ui.theme.SapphireLight
+import com.example.ui.theme.SoftSurface
 
 @Composable
 fun ChatMemoryScreen(
@@ -87,24 +90,23 @@ fun ChatMemoryScreen(
             Text(
                 text = if (showMemory) "Zain Memory" else "Conversation",
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = InkPrimary
             )
             if (uiState.facts.isNotEmpty() || uiState.history.isNotEmpty()) {
                 TextButton(
                     onClick = onClearAll,
                     modifier = Modifier.testTag("clear_memory_button")
                 ) {
-                    Text("Clear All", color = NeonRose)
+                    Text("Clear All", color = RoseListening)
                 }
             }
         }
 
-        // Segmented toggle
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            color = CardSlate,
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = SoftSurface,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Row(modifier = Modifier.padding(4.dp)) {
                 SegmentTab(
@@ -122,7 +124,6 @@ fun ChatMemoryScreen(
             }
         }
 
-        // List content
         Box(modifier = Modifier.weight(1f)) {
             if (!showMemory) {
                 if (uiState.history.isEmpty()) {
@@ -157,8 +158,8 @@ fun ChatMemoryScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = MaterialTheme.shapes.medium,
-                                color = CardSlate,
-                                border = BorderStroke(1.dp, StrokeSubtle)
+                                color = PureWhite,
+                                border = BorderStroke(1.dp, HairlineBorder)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -168,20 +169,20 @@ fun ChatMemoryScreen(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(NeonCyan)
+                                            .background(SapphireCyan)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
                                         text = fact,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = InkPrimary,
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(onClick = { onDeleteFact(fact) }) {
                                         Icon(
                                             imageVector = Icons.Rounded.DeleteOutline,
                                             contentDescription = "Delete fact",
-                                            tint = TextSecondary,
+                                            tint = InkSecondary,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -193,12 +194,12 @@ fun ChatMemoryScreen(
             }
         }
 
-        // Input bar
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate,
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Row(
                 modifier = Modifier
@@ -216,7 +217,7 @@ fun ChatMemoryScreen(
                         Text(
                             text = if (showMemory) "Nayi baat yaad rakhwao..." else "Zain ko message ya command likho...",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
+                            color = InkSecondary
                         )
                     },
                     singleLine = true,
@@ -225,7 +226,9 @@ fun ChatMemoryScreen(
                         unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
-                        cursorColor = NeonCyan
+                        cursorColor = SapphireCyan,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
@@ -250,13 +253,13 @@ fun ChatMemoryScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(NeonCyan),
+                            .background(SapphireCyan),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (showMemory) Icons.Rounded.Add else Icons.AutoMirrored.Rounded.Send,
                             contentDescription = if (showMemory) "Save memory" else "Send message",
-                            tint = OnNeonDark,
+                            tint = OnAccentWhite,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -278,14 +281,15 @@ private fun SegmentTab(
             .height(48.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) CardSlateHigh else Color.Transparent,
-        border = if (selected) BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)) else null
+        color = if (selected) PureWhite else Color.Transparent,
+        shadowElevation = if (selected) 1.dp else 0.dp,
+        border = if (selected) BorderStroke(1.dp, HairlineBorder) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (selected) NeonCyan else TextSecondary
+                color = if (selected) SapphireCyan else InkSecondary
             )
         }
     }
@@ -297,36 +301,34 @@ private fun ChatTurnBubble(turn: ChatTurn) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // User bubble (right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp),
-                color = NeonIndigo.copy(alpha = 0.28f),
-                border = BorderStroke(1.dp, NeonIndigo.copy(alpha = 0.45f))
+                color = IndigoSoft,
+                border = BorderStroke(1.dp, Color(0xFFC7D2FE))
             ) {
                 Text(
                     text = turn.userText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = InkPrimary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
         }
 
-        // Zain reply bubble (left)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start
         ) {
             Surface(
                 shape = RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp),
-                color = CardSlate,
+                color = PureWhite,
                 border = BorderStroke(
                     1.dp,
-                    if (turn.isSilent) NeonAmber.copy(alpha = 0.45f) else StrokeSubtle
+                    if (turn.isSilent) AmberSilent.copy(alpha = 0.45f) else HairlineBorder
                 )
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -337,13 +339,13 @@ private fun ChatTurnBubble(turn: ChatTurn) {
                         Text(
                             text = if (turn.isSilent) "SILENT · ${turn.actionType}" else turn.actionType,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (turn.isSilent) NeonAmber else NeonCyan
+                            color = if (turn.isSilent) AmberSilent else SapphireCyan
                         )
                         if (turn.isSilent) {
                             Icon(
                                 imageVector = Icons.Rounded.VolumeOff,
                                 contentDescription = null,
-                                tint = NeonAmber,
+                                tint = AmberSilent,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -352,7 +354,7 @@ private fun ChatTurnBubble(turn: ChatTurn) {
                     Text(
                         text = turn.assistantReply,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = InkPrimary
                     )
                 }
             }
@@ -362,7 +364,7 @@ private fun ChatTurnBubble(turn: ChatTurn) {
 
 @Composable
 private fun EmptyStateCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     subtitle: String
 ) {
@@ -377,13 +379,13 @@ private fun EmptyStateCard(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(CardSlateHigh),
+                .background(SapphireLight),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = NeonCyan,
+                tint = SapphireCyan,
                 modifier = Modifier.size(30.dp)
             )
         }
@@ -391,13 +393,13 @@ private fun EmptyStateCard(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = InkPrimary
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
+            color = InkSecondary,
             textAlign = TextAlign.Center
         )
     }

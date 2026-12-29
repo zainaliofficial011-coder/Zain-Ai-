@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,15 +27,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
@@ -47,6 +50,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,21 +66,28 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ai.AiProvider
 import com.example.ai.OrbVisualState
 import com.example.ui.ZainUiState
 import com.example.ui.components.ZainOrbCanvas
-import com.example.ui.theme.CardSlate
-import com.example.ui.theme.CardSlateHigh
-import com.example.ui.theme.NeonAmber
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonEmerald
-import com.example.ui.theme.NeonIndigo
-import com.example.ui.theme.NeonRose
-import com.example.ui.theme.OnNeonDark
-import com.example.ui.theme.StrokeSubtle
-import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.AmberSilent
+import com.example.ui.theme.AmberSoft
+import com.example.ui.theme.EmeraldActive
+import com.example.ui.theme.EmeraldSoft
+import com.example.ui.theme.HairlineBorder
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.OnAccentWhite
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RoseListening
+import com.example.ui.theme.RoseSoft
+import com.example.ui.theme.SapphireCyan
+import com.example.ui.theme.SapphireLight
+import com.example.ui.theme.SoftSurface
 
 private data class QuickCommand(
     val label: String,
@@ -100,6 +112,9 @@ fun OrbHomeScreen(
     onToggleFloatingOrb: () -> Unit,
     onMuteVoice: () -> Unit,
     onSendCommand: (String, Boolean) -> Unit,
+    onSaveQuickSetup: (AiProvider, String, String, String) -> Unit,
+    onSkipSetup: () -> Unit,
+    onOpenVoiceSetup: () -> Unit,
     onOpenControls: () -> Unit,
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier
@@ -114,7 +129,6 @@ fun OrbHomeScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -124,16 +138,12 @@ fun OrbHomeScreen(
                 Text(
                     text = "ZAIN AI",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = NeonCyan
+                    color = InkPrimary
                 )
                 Text(
-                    text = if (uiState.useAiVoice) {
-                        "Male Voice: ${uiState.selectedMaleVoice} · Free Tier"
-                    } else {
-                        "Offline Deep Male Voice"
-                    },
+                    text = "${uiState.provider.title} · ${uiState.selectedMaleVoice} Male Voice",
                     style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary,
+                    color = InkSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -141,30 +151,45 @@ fun OrbHomeScreen(
 
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = CardSlateHigh,
-                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f))
+                color = if (uiState.apiKey.isNotBlank()) EmeraldSoft else SapphireLight,
+                border = BorderStroke(
+                    1.dp,
+                    if (uiState.apiKey.isNotBlank()) EmeraldActive.copy(alpha = 0.4f) else SapphireCyan.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clickable(onClick = onOpenVoiceSetup)
+                    .testTag("header_api_badge")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
+                        imageVector = Icons.Rounded.Key,
                         contentDescription = null,
-                        tint = NeonCyan,
+                        tint = if (uiState.apiKey.isNotBlank()) EmeraldActive else SapphireCyan,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "FREE AI",
+                        text = if (uiState.apiKey.isNotBlank()) "API READY" else "SETUP API",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NeonCyan
+                        color = if (uiState.apiKey.isNotBlank()) EmeraldActive else SapphireCyan
                     )
                 }
             }
         }
 
-        // Live Status Chips
+        AnimatedVisibility(visible = !uiState.setupDone) {
+            InAppSetupCard(
+                initialProvider = uiState.provider,
+                initialKey = uiState.apiKey,
+                onSave = onSaveQuickSetup,
+                onSkip = onSkipSetup
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -195,14 +220,13 @@ fun OrbHomeScreen(
             )
         }
 
-        // Error Banner (transparent AI error surfacing)
         AnimatedVisibility(visible = uiState.lastError != null) {
             uiState.lastError?.let { error ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
-                    color = NeonRose.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, NeonRose.copy(alpha = 0.45f))
+                    color = RoseSoft,
+                    border = BorderStroke(1.dp, RoseListening.copy(alpha = 0.45f))
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -211,14 +235,14 @@ fun OrbHomeScreen(
                         Text(
                             text = error,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = InkPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = onDismissError) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "Dismiss error",
-                                tint = NeonRose,
+                                tint = RoseListening,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -227,12 +251,12 @@ fun OrbHomeScreen(
             }
         }
 
-        // Hero Orb Stage
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate.copy(alpha = 0.85f),
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = PureWhite,
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Column(
                 modifier = Modifier
@@ -240,12 +264,12 @@ fun OrbHomeScreen(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                NeonCyan.copy(alpha = 0.08f),
+                                SapphireCyan.copy(alpha = 0.06f),
                                 Color.Transparent
                             )
                         )
                     )
-                    .padding(vertical = 20.dp, horizontal = 16.dp),
+                    .padding(vertical = 18.dp, horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 val stateLabel = when (uiState.orbState) {
@@ -254,24 +278,24 @@ fun OrbHomeScreen(
                     OrbVisualState.LISTENING_SILENT -> "SILENT MODE — SIRF KAAM KAREGA"
                     OrbVisualState.THINKING -> "SOCH RAHA HOON..."
                     OrbVisualState.SPEAKING -> if (uiState.lastUsedAiVoice == true) {
-                        "BOL RAHA HOON (${uiState.selectedMaleVoice} AI VOICE)"
+                        "BOL RAHA HOON (${uiState.selectedMaleVoice} AI VOCAL)"
                     } else {
-                        "BOL RAHA HOON (MALE VOICE)"
+                        "BOL RAHA HOON (FREE MALE VOICE)"
                     }
                 }
                 val stateColor = when (uiState.orbState) {
-                    OrbVisualState.IDLE -> TextSecondary
-                    OrbVisualState.LISTENING_TALK -> NeonRose
-                    OrbVisualState.LISTENING_SILENT -> NeonAmber
-                    OrbVisualState.THINKING -> NeonCyan
-                    OrbVisualState.SPEAKING -> NeonEmerald
+                    OrbVisualState.IDLE -> InkSecondary
+                    OrbVisualState.LISTENING_TALK -> RoseListening
+                    OrbVisualState.LISTENING_SILENT -> AmberSilent
+                    OrbVisualState.THINKING -> SapphireCyan
+                    OrbVisualState.SPEAKING -> EmeraldActive
                 }
 
                 ZainOrbCanvas(
                     orbState = uiState.orbState,
                     onTap = onTapOrb,
                     onLongPress = onLongPressOrb,
-                    size = 188.dp
+                    size = 182.dp
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -296,8 +320,8 @@ fun OrbHomeScreen(
                             .testTag("toggle_floating_orb_button"),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (uiState.status.orbShowing) NeonAmber else NeonCyan,
-                            contentColor = OnNeonDark
+                            containerColor = if (uiState.status.orbShowing) AmberSilent else SapphireCyan,
+                            contentColor = OnAccentWhite
                         )
                     ) {
                         Icon(
@@ -320,30 +344,27 @@ fun OrbHomeScreen(
                             .height(48.dp)
                             .testTag("mute_voice_button"),
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, StrokeSubtle)
+                        border = BorderStroke(1.dp, HairlineBorder)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.VolumeOff,
                             contentDescription = "Mute voice",
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = InkPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Mute",
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Text(text = "Mute", color = InkPrimary)
                     }
                 }
             }
         }
 
-        // Latest Response Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate,
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -357,16 +378,16 @@ fun OrbHomeScreen(
                     Text(
                         text = if (uiState.lastCommand.isBlank()) "ZAIN READY" else "AAPNE KAHA",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary
+                        color = InkSecondary
                     )
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (uiState.isSilentModeActive) NeonAmber.copy(alpha = 0.16f) else NeonCyan.copy(alpha = 0.14f)
+                        color = if (uiState.isSilentModeActive) AmberSoft else SapphireLight
                     ) {
                         Text(
                             text = if (uiState.isSilentModeActive) "SILENT · ${uiState.lastActionType}" else uiState.lastActionType,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (uiState.isSilentModeActive) NeonAmber else NeonCyan,
+                            color = if (uiState.isSilentModeActive) AmberSilent else SapphireCyan,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -376,13 +397,13 @@ fun OrbHomeScreen(
                     Text(
                         text = uiState.lastCommand,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = InkPrimary
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(StrokeSubtle)
+                            .background(HairlineBorder)
                     )
                 }
 
@@ -393,7 +414,7 @@ fun OrbHomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.GraphicEq,
                         contentDescription = null,
-                        tint = NeonCyan,
+                        tint = SapphireCyan,
                         modifier = Modifier
                             .padding(top = 2.dp)
                             .size(18.dp)
@@ -401,18 +422,17 @@ fun OrbHomeScreen(
                     Text(
                         text = uiState.lastReply,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = InkPrimary
                     )
                 }
             }
         }
 
-        // Quick Roman Urdu Actions
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "QUICK ACTIONS",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
+                color = InkSecondary,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
             LazyRow(
@@ -422,9 +442,10 @@ fun OrbHomeScreen(
                 items(quickCommands) { item ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = CardSlate,
-                        border = BorderStroke(1.dp, StrokeSubtle),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, HairlineBorder),
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clickable { onSendCommand(item.command, sendSilent) }
                             .testTag("quick_cmd_${item.label.lowercase().replace(" ", "_")}")
                     ) {
@@ -436,13 +457,13 @@ fun OrbHomeScreen(
                             Icon(
                                 imageVector = item.icon,
                                 contentDescription = null,
-                                tint = NeonCyan,
+                                tint = SapphireCyan,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = item.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = InkPrimary
                             )
                         }
                     }
@@ -450,17 +471,17 @@ fun OrbHomeScreen(
             }
         }
 
-        // Type Command Bar with Silent Toggle
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate,
-            border = BorderStroke(1.dp, if (sendSilent) NeonAmber.copy(alpha = 0.6f) else StrokeSubtle)
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, if (sendSilent) AmberSilent.copy(alpha = 0.65f) else HairlineBorder)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -470,7 +491,7 @@ fun OrbHomeScreen(
                     Icon(
                         imageVector = if (sendSilent) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
                         contentDescription = if (sendSilent) "Silent mode on" else "Talk mode on",
-                        tint = if (sendSilent) NeonAmber else NeonCyan,
+                        tint = if (sendSilent) AmberSilent else SapphireCyan,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -485,7 +506,7 @@ fun OrbHomeScreen(
                         Text(
                             text = if (sendSilent) "Silent command likho..." else "Kuch bolo ya command likho...",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary,
+                            color = InkSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -496,7 +517,9 @@ fun OrbHomeScreen(
                         unfocusedBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
-                        cursorColor = NeonCyan
+                        cursorColor = SapphireCyan,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
@@ -522,13 +545,13 @@ fun OrbHomeScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (sendSilent) NeonAmber else NeonCyan),
+                            .background(if (sendSilent) AmberSilent else SapphireCyan),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Send,
                             contentDescription = "Send command",
-                            tint = OnNeonDark,
+                            tint = OnAccentWhite,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -537,6 +560,127 @@ fun OrbHomeScreen(
         }
 
         Spacer(modifier = Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun InAppSetupCard(
+    initialProvider: AiProvider,
+    initialKey: String,
+    onSave: (AiProvider, String, String, String) -> Unit,
+    onSkip: () -> Unit
+) {
+    var provider by rememberSaveable { mutableStateOf(initialProvider) }
+    var apiKey by rememberSaveable { mutableStateOf(initialKey) }
+    var showKey by rememberSaveable { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = PureWhite,
+        shadowElevation = 2.dp,
+        border = BorderStroke(1.5.dp, SapphireCyan.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Quick AI Setup",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = InkPrimary
+                )
+                TextButton(onClick = onSkip) {
+                    Text("Skip (Offline)", color = InkSecondary)
+                }
+            }
+
+            Text(
+                text = "Google AI Studio ya Groq chuno — default Base URL khud lag jayega, bas apni API key lagao.",
+                style = MaterialTheme.typography.bodySmall,
+                color = InkSecondary
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(AiProvider.GOOGLE_AI_STUDIO, AiProvider.GROQ).forEach { p ->
+                    val selected = provider == p
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clickable { provider = p },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) SapphireLight else SoftSurface,
+                        border = BorderStroke(1.dp, if (selected) SapphireCyan else HairlineBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = p.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) SapphireCyan else InkPrimary
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = "Base URL: ${provider.defaultBaseUrl}",
+                style = MaterialTheme.typography.labelSmall,
+                color = InkSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            OutlinedTextField(
+                value = apiKey,
+                onValueChange = { apiKey = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("setup_api_key_input"),
+                label = { Text(provider.keyHint) },
+                singleLine = true,
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showKey = !showKey }) {
+                        Icon(
+                            imageVector = if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = "Toggle key visibility",
+                            tint = InkSecondary
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = SapphireCyan,
+                    unfocusedBorderColor = HairlineBorder,
+                    focusedTextColor = InkPrimary,
+                    unfocusedTextColor = InkPrimary
+                )
+            )
+
+            Button(
+                onClick = {
+                    onSave(provider, apiKey, provider.defaultBaseUrl, provider.defaultModel)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("setup_save_button"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SapphireCyan,
+                    contentColor = OnAccentWhite
+                )
+            ) {
+                Text("Save & Start Zain AI", fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -552,8 +696,8 @@ private fun StatusPill(
             .height(48.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = if (active) NeonCyan.copy(alpha = 0.12f) else CardSlate,
-        border = BorderStroke(1.dp, if (active) NeonCyan.copy(alpha = 0.5f) else StrokeSubtle)
+        color = if (active) SapphireLight else PureWhite,
+        border = BorderStroke(1.dp, if (active) SapphireCyan.copy(alpha = 0.5f) else HairlineBorder)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp),
@@ -564,13 +708,13 @@ private fun StatusPill(
                 modifier = Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(if (active) NeonEmerald else TextSecondary.copy(alpha = 0.5f))
+                    .background(if (active) EmeraldActive else InkSecondary.copy(alpha = 0.35f))
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (active) NeonCyan else TextSecondary,
+                color = if (active) SapphireCyan else InkSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

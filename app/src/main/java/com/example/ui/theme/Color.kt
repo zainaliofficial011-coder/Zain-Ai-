@@ -2,22 +2,24 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Obsidian Neon-Cyan Voice AI Palette
-val VoidBlack = Color(0xFF060A14)
-val DeepNavy = Color(0xFF0B1221)
-val CardSlate = Color(0xFF10192E)
-val CardSlateHigh = Color(0xFF16223B)
-val StrokeSubtle = Color(0xFF1F2E4A)
-val StrokeGlow = Color(0xFF00E5FF)
+// Crisp White & Sapphire Voice AI Palette
+val PorcelainBg = Color(0xFFF8FAFC)
+val PureWhite = Color(0xFFFFFFFF)
+val SoftSurface = Color(0xFFF1F5F9)
+val HairlineBorder = Color(0xFFE2E8F0)
 
-val NeonCyan = Color(0xFF00E5FF)
-val NeonCyanDim = Color(0xFF00A8C6)
-val NeonIndigo = Color(0xFF6366F1)
-val NeonEmerald = Color(0xFF10B981)
-val NeonAmber = Color(0xFFFBBF24)
-val NeonRose = Color(0xFFF43F5E)
+val SapphireCyan = Color(0xFF0284C7)
+val SapphireLight = Color(0xFFE0F2FE)
+val ElectricIndigo = Color(0xFF4F46E5)
+val IndigoSoft = Color(0xFFEEF2FF)
+val EmeraldActive = Color(0xFF059669)
+val EmeraldSoft = Color(0xFFECFDF5)
+val AmberSilent = Color(0xFFD97706)
+val AmberSoft = Color(0xFFFFFBEB)
+val RoseListening = Color(0xFFE11D48)
+val RoseSoft = Color(0xFFFFF1F2)
 
-val TextPrimary = Color(0xFFF1F5F9)
-val TextSecondary = Color(0xFF94A3B8)
-val TextTertiary = Color(0xFF64748B)
-val OnNeonDark = Color(0xFF04101A)
+val InkPrimary = Color(0xFF0F172A)
+val InkSecondary = Color(0xFF475569)
+val InkTertiary = Color(0xFF94A3B8)
+val OnAccentWhite = Color(0xFFFFFFFF)

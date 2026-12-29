@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,46 +26,79 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.ai.AiModelPreference
+import com.example.ai.AiProvider
 import com.example.ai.OrbVisualState
 import com.example.ai.VoiceProfiles
 import com.example.ui.ZainUiState
-import com.example.ui.theme.CardSlate
-import com.example.ui.theme.CardSlateHigh
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonEmerald
-import com.example.ui.theme.OnNeonDark
-import com.example.ui.theme.StrokeSubtle
-import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.EmeraldActive
+import com.example.ui.theme.HairlineBorder
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.OnAccentWhite
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SapphireCyan
+import com.example.ui.theme.SapphireLight
+import com.example.ui.theme.SoftSurface
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VoiceSettingsScreen(
     uiState: ZainUiState,
+    onSelectProvider: (AiProvider) -> Unit,
+    onSaveAiConfig: (AiProvider, String, String, String, String) -> Unit,
+    onTestConnection: () -> Unit,
     onToggleAiVoice: (Boolean) -> Unit,
     onSelectVoice: (String) -> Unit,
-    onSelectModelPref: (AiModelPreference) -> Unit,
     onTestVoice: () -> Unit,
     onStopVoice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var apiKeyDraft by rememberSaveable { mutableStateOf(uiState.apiKey) }
+    var baseUrlDraft by rememberSaveable { mutableStateOf(uiState.baseUrl) }
+    var modelDraft by rememberSaveable { mutableStateOf(uiState.model) }
+    var ttsModelDraft by rememberSaveable { mutableStateOf(uiState.ttsModel) }
+    var showKey by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.provider, uiState.baseUrl, uiState.model) {
+        baseUrlDraft = uiState.baseUrl
+        modelDraft = uiState.model
+    }
+    LaunchedEffect(uiState.apiKey) {
+        if (apiKeyDraft.isBlank() && uiState.apiKey.isNotBlank()) {
+            apiKeyDraft = uiState.apiKey
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -72,22 +107,258 @@ fun VoiceSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "AI Male Voice",
+            text = "AI & Free Voice",
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = InkPrimary
         )
         Text(
-            text = "Sare free Gemini models connected hain — koi API key dalne ki zaroorat nahi!",
+            text = "Google AI Studio ya Groq ka default Base URL select karein aur apni key lagayein. Free offline deep male voice hamesha available hai.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = InkSecondary
         )
 
-        // Real AI Voice Toggle Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate,
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "AI PROVIDER (DEFAULT BASE URL)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SapphireCyan
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AiProvider.entries.forEach { provider ->
+                        val selected = uiState.provider == provider
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clickable {
+                                    onSelectProvider(provider)
+                                    baseUrlDraft = provider.defaultBaseUrl
+                                    modelDraft = provider.defaultModel
+                                }
+                                .testTag("provider_${provider.name.lowercase()}"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) SapphireLight else SoftSurface,
+                            border = BorderStroke(1.dp, if (selected) SapphireCyan else HairlineBorder)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 6.dp)
+                            ) {
+                                Text(
+                                    text = provider.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) SapphireCyan else InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = uiState.provider.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = InkSecondary
+                )
+
+                OutlinedTextField(
+                    value = apiKeyDraft,
+                    onValueChange = { apiKeyDraft = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_api_key_input"),
+                    label = { Text(uiState.provider.keyHint) },
+                    singleLine = true,
+                    visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showKey = !showKey }) {
+                            Icon(
+                                imageVector = if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = "Toggle key visibility",
+                                tint = InkSecondary
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = SapphireCyan,
+                        unfocusedBorderColor = HairlineBorder,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary
+                    )
+                )
+
+                OutlinedTextField(
+                    value = baseUrlDraft,
+                    onValueChange = { baseUrlDraft = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_base_url_input"),
+                    label = { Text("Base URL") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = SapphireCyan,
+                        unfocusedBorderColor = HairlineBorder,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary
+                    )
+                )
+
+                OutlinedTextField(
+                    value = modelDraft,
+                    onValueChange = { modelDraft = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_model_input"),
+                    label = { Text("Model ID") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = SapphireCyan,
+                        unfocusedBorderColor = HairlineBorder,
+                        focusedTextColor = InkPrimary,
+                        unfocusedTextColor = InkPrimary
+                    )
+                )
+
+                if (uiState.provider.suggestedModels.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        uiState.provider.suggestedModels.forEach { suggested ->
+                            val active = modelDraft == suggested
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (active) SapphireLight else SoftSurface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (active) SapphireCyan else HairlineBorder
+                                ),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clickable { modelDraft = suggested }
+                            ) {
+                                Text(
+                                    text = suggested,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (active) SapphireCyan else InkSecondary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.provider == AiProvider.GOOGLE_AI_STUDIO) {
+                    OutlinedTextField(
+                        value = ttsModelDraft,
+                        onValueChange = { ttsModelDraft = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Free AI TTS Model (Gemini Audio)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SapphireCyan,
+                            unfocusedBorderColor = HairlineBorder,
+                            focusedTextColor = InkPrimary,
+                            unfocusedTextColor = InkPrimary
+                        )
+                    )
+                }
+
+                uiState.setupNotice?.let { notice ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = SapphireLight,
+                        border = BorderStroke(1.dp, SapphireCyan.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = notice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkPrimary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            onSaveAiConfig(
+                                uiState.provider,
+                                apiKeyDraft,
+                                baseUrlDraft,
+                                modelDraft,
+                                ttsModelDraft
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("save_ai_config_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SapphireCyan,
+                            contentColor = OnAccentWhite
+                        )
+                    ) {
+                        Text("Save Setup", fontWeight = FontWeight.Bold)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            onSaveAiConfig(
+                                uiState.provider,
+                                apiKeyDraft,
+                                baseUrlDraft,
+                                modelDraft,
+                                ttsModelDraft
+                            )
+                            onTestConnection()
+                        },
+                        enabled = !uiState.isTestingConnection,
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("test_ai_connection_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, HairlineBorder)
+                    ) {
+                        Text(
+                            text = if (uiState.isTestingConnection) "Testing..." else "Test AI",
+                            color = InkPrimary
+                        )
+                    }
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = PureWhite,
+            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -101,27 +372,27 @@ fun VoiceSettingsScreen(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(NeonCyan.copy(alpha = 0.14f)),
+                            .background(SapphireLight),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.RecordVoiceOver,
                             contentDescription = null,
-                            tint = NeonCyan,
+                            tint = SapphireCyan,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Real AI Male Vocal",
+                            text = "Free AI Male Vocal",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = InkPrimary
                         )
                         Text(
-                            text = "Gemini 3.1 Flash TTS (Free) + offline fallback",
+                            text = "Gemini Free TTS (with Google key) + Free Offline Male TTS",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = InkSecondary
                         )
                     }
                     Switch(
@@ -129,8 +400,8 @@ fun VoiceSettingsScreen(
                         onCheckedChange = onToggleAiVoice,
                         modifier = Modifier.testTag("ai_voice_switch"),
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = OnNeonDark,
-                            checkedTrackColor = NeonCyan
+                            checkedThumbColor = OnAccentWhite,
+                            checkedTrackColor = SapphireCyan
                         )
                     )
                 }
@@ -144,8 +415,8 @@ fun VoiceSettingsScreen(
                             .testTag("test_voice_button"),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = NeonCyan,
-                            contentColor = OnNeonDark
+                            containerColor = EmeraldActive,
+                            contentColor = OnAccentWhite
                         )
                     ) {
                         Icon(
@@ -154,7 +425,7 @@ fun VoiceSettingsScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Test AI Voice", fontWeight = FontWeight.Bold)
+                        Text("Test Free Male Voice", fontWeight = FontWeight.Bold)
                     }
 
                     if (uiState.orbState == OrbVisualState.SPEAKING) {
@@ -162,12 +433,12 @@ fun VoiceSettingsScreen(
                             onClick = onStopVoice,
                             modifier = Modifier.height(48.dp),
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, StrokeSubtle)
+                            border = BorderStroke(1.dp, HairlineBorder)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Stop,
                                 contentDescription = "Stop playback",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = InkPrimary
                             )
                         }
                     }
@@ -175,71 +446,11 @@ fun VoiceSettingsScreen(
             }
         }
 
-        // Free AI Brain Model Selector
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "FREE AI MODEL MODE",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            AiModelPreference.entries.forEach { pref ->
-                val selected = uiState.modelPreference == pref
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectModelPref(pref) }
-                        .testTag("model_pref_${pref.name.lowercase()}"),
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (selected) CardSlateHigh else CardSlate,
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) NeonCyan.copy(alpha = 0.55f) else StrokeSubtle
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = { onSelectModelPref(pref) },
-                            colors = RadioButtonDefaults.colors(selectedColor = NeonCyan)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = pref.label,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = pref.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = NeonEmerald.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = "FREE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NeonEmerald,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Male Voice Selector
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "SELECT MALE VOICE",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
+                color = InkSecondary,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
             VoiceProfiles.maleVoices.forEach { profile ->
@@ -250,10 +461,10 @@ fun VoiceSettingsScreen(
                         .clickable { onSelectVoice(profile.id) }
                         .testTag("voice_profile_${profile.id.lowercase()}"),
                     shape = MaterialTheme.shapes.medium,
-                    color = if (selected) CardSlateHigh else CardSlate,
+                    color = if (selected) SapphireLight else PureWhite,
                     border = BorderStroke(
                         1.dp,
-                        if (selected) NeonCyan.copy(alpha = 0.6f) else StrokeSubtle
+                        if (selected) SapphireCyan else HairlineBorder
                     )
                 ) {
                     Row(
@@ -264,15 +475,13 @@ fun VoiceSettingsScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (selected) NeonCyan.copy(alpha = 0.2f) else CardSlateHigh
-                                ),
+                                .background(if (selected) SapphireCyan.copy(alpha = 0.16f) else SoftSurface),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (selected) NeonCyan else TextSecondary,
+                                tint = if (selected) SapphireCyan else InkSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -281,19 +490,19 @@ fun VoiceSettingsScreen(
                             Text(
                                 text = profile.label,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = InkPrimary
                             )
                             Text(
                                 text = profile.tone,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = InkSecondary
                             )
                         }
                         if (selected) {
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = "Selected",
-                                tint = NeonCyan,
+                                tint = SapphireCyan,
                                 modifier = Modifier.size(22.dp)
                             )
                         }

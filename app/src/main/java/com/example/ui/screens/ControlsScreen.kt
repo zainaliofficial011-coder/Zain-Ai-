@@ -41,13 +41,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.ui.ZainUiState
-import com.example.ui.theme.CardSlate
-import com.example.ui.theme.NeonAmber
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonEmerald
-import com.example.ui.theme.NeonIndigo
-import com.example.ui.theme.StrokeSubtle
-import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.AmberSilent
+import com.example.ui.theme.ElectricIndigo
+import com.example.ui.theme.EmeraldActive
+import com.example.ui.theme.HairlineBorder
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SapphireCyan
 
 @Composable
 fun ControlsScreen(
@@ -69,19 +70,19 @@ fun ControlsScreen(
         Text(
             text = "Controls & Setup",
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = InkPrimary
         )
         Text(
             text = "Floating orb, 24/7 Hey Zain aur phone control yahan se enable karein.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = InkSecondary
         )
 
         Spacer(modifier = Modifier.height(2.dp))
 
         ControlActionCard(
             icon = Icons.Rounded.BubbleChart,
-            accent = NeonCyan,
+            accent = SapphireCyan,
             title = "Floating AI Orb",
             subtitle = if (uiState.status.overlayGranted) {
                 if (uiState.status.orbShowing) "Active on screen • Tap to hide" else "Ready • Tap to show on screen"
@@ -89,14 +90,14 @@ fun ControlsScreen(
                 "Permission needed: Display over other apps"
             },
             badgeText = if (uiState.status.orbShowing) "ACTIVE" else if (uiState.status.overlayGranted) "READY" else "SETUP",
-            badgeColor = if (uiState.status.orbShowing) NeonEmerald else if (uiState.status.overlayGranted) NeonCyan else NeonAmber,
+            badgeColor = if (uiState.status.orbShowing) EmeraldActive else if (uiState.status.overlayGranted) SapphireCyan else AmberSilent,
             onClick = onToggleOrb,
             testTag = "control_orb_card"
         )
 
         ControlActionCard(
             icon = Icons.Rounded.Hearing,
-            accent = NeonIndigo,
+            accent = ElectricIndigo,
             title = "24/7 Hey Zain Listener",
             subtitle = if (uiState.status.alwaysOnRunning) {
                 "Background mic listening for 'Hey Zain'"
@@ -104,52 +105,51 @@ fun ControlsScreen(
                 "Hands-free wake word service"
             },
             badgeText = if (uiState.status.alwaysOnRunning) "ON" else "OFF",
-            badgeColor = if (uiState.status.alwaysOnRunning) NeonEmerald else TextSecondary,
+            badgeColor = if (uiState.status.alwaysOnRunning) EmeraldActive else InkSecondary,
             onClick = onToggleAlwaysOn,
             testTag = "control_247_card"
         )
 
         ControlActionCard(
             icon = Icons.Rounded.AccessibilityNew,
-            accent = NeonCyan,
+            accent = SapphireCyan,
             title = "Screen Control",
             subtitle = "Scroll, click, type, back, home & WhatsApp Send automation",
             badgeText = if (uiState.status.accessibilityEnabled) "ON" else "OFF",
-            badgeColor = if (uiState.status.accessibilityEnabled) NeonEmerald else NeonAmber,
+            badgeColor = if (uiState.status.accessibilityEnabled) EmeraldActive else AmberSilent,
             onClick = onOpenAccessibility,
             testTag = "control_accessibility_card"
         )
 
         ControlActionCard(
             icon = Icons.Rounded.AdminPanelSettings,
-            accent = NeonIndigo,
+            accent = ElectricIndigo,
             title = "2nd Admin Screen Lock",
             subtitle = "Allow Zain to lock the screen instantly on voice command",
             badgeText = if (uiState.status.adminActive) "ON" else "OFF",
-            badgeColor = if (uiState.status.adminActive) NeonEmerald else TextSecondary,
+            badgeColor = if (uiState.status.adminActive) EmeraldActive else InkSecondary,
             onClick = onOpenDeviceAdmin,
             testTag = "control_admin_card"
         )
 
         ControlActionCard(
             icon = Icons.Rounded.Security,
-            accent = NeonEmerald,
+            accent = EmeraldActive,
             title = "Core Permissions",
             subtitle = "Mic, Phone Calls, SMS, Contacts, Camera & Notifications",
             badgeText = if (uiState.status.micGranted) "GRANTED" else "ALLOW",
-            badgeColor = if (uiState.status.micGranted) NeonEmerald else NeonAmber,
+            badgeColor = if (uiState.status.micGranted) EmeraldActive else AmberSilent,
             onClick = onRequestPermissions,
             testTag = "control_permissions_card"
         )
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Floating Orb Gesture Guide
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = CardSlate,
-            border = BorderStroke(1.dp, StrokeSubtle)
+            color = PureWhite,
+            border = BorderStroke(1.dp, HairlineBorder)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -158,23 +158,23 @@ fun ControlsScreen(
                 Text(
                     text = "FLOATING ORB GESTURES",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NeonCyan
+                    color = SapphireCyan
                 )
                 GestureRow(
                     icon = Icons.Rounded.TouchApp,
-                    color = NeonCyan,
+                    color = SapphireCyan,
                     title = "Single Tap — Talk & Act",
-                    detail = "Sunta hai, kaam karta hai, aur AI male voice mein jawab deta hai."
+                    detail = "Sunta hai, kaam karta hai, aur male voice mein jawab deta hai."
                 )
                 GestureRow(
                     icon = Icons.Rounded.VolumeOff,
-                    color = NeonAmber,
+                    color = AmberSilent,
                     title = "Long Press — Silent Action",
                     detail = "Vibration + amber glow. Sirf kaam karega aur bilkul chup rahega."
                 )
                 GestureRow(
                     icon = Icons.Rounded.SwipeRight,
-                    color = NeonIndigo,
+                    color = ElectricIndigo,
                     title = "Drag & Snap",
                     detail = "Screen par kahin bhi drag karein, kinare par khud chipak jayega."
                 )
@@ -200,8 +200,9 @@ private fun ControlActionCard(
             .clickable(onClick = onClick)
             .testTag(testTag),
         shape = MaterialTheme.shapes.large,
-        color = CardSlate,
-        border = BorderStroke(1.dp, StrokeSubtle)
+        color = PureWhite,
+        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, HairlineBorder)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -211,7 +212,7 @@ private fun ControlActionCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                    .background(accent.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -228,13 +229,13 @@ private fun ControlActionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = InkPrimary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = InkSecondary
                 )
             }
 
@@ -242,7 +243,7 @@ private fun ControlActionCard(
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = badgeColor.copy(alpha = 0.14f)
+                color = badgeColor.copy(alpha = 0.12f)
             ) {
                 Text(
                     text = badgeText,
@@ -255,7 +256,7 @@ private fun ControlActionCard(
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
-                tint = TextSecondary,
+                tint = InkSecondary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -277,7 +278,7 @@ private fun GestureRow(
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(color.copy(alpha = 0.14f)),
+                .background(color.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -291,12 +292,12 @@ private fun GestureRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = InkPrimary
             )
             Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = InkSecondary
             )
         }
     }

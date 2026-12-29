@@ -10,35 +10,30 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.util.Base64
 import android.util.Log
-import com.google.firebase.Firebase
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.InlineDataPart
-import com.google.firebase.ai.type.PublicPreviewAPI
-import com.google.firebase.ai.type.ResponseModality
-import com.google.firebase.ai.type.SpeechConfig
-import com.google.firebase.ai.type.Voice as FirebaseVoice
-import com.google.firebase.ai.type.generationConfig
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
-import java.io.ByteArrayOutputStream
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 private const val TAG = "VoiceEngine"
-private const val TTS_MODEL = "gemini-3.1-flash-tts-preview"
-private const val TTS_TIMEOUT_MS = 22_000L
 
 /**
- * Dual-mode Male AI Voice Engine:
- * 1) Real AI Male Vocal via Firebase AI Logic (free-tier gemini-3.1-flash-tts-preview, no API key needed)
- * 2) Automatic offline fallback to Android TextToSpeech tuned for a deep natural male voice.
+ * Free Dual-Mode Male Vocal Engine:
+ * 1) Free Gemini AI Male Vocal via Google AI Studio REST when a Google AI Studio key is active & AI Vocal is enabled.
+ * 2) Free Offline Deep Male Voice via Android TextToSpeech (works with Groq, Google AI Studio, or offline with zero API key).
  */
 class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
 
@@ -46,6 +41,11 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
     private val prefs = appContext.getSharedPreferences(AssistantPrefs.NAME, Context.MODE_PRIVATE)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .build()
 
     private var tts: TextToSpeech? = TextToSpeech(appContext, this)
     private var isTtsReady = false
@@ -59,6 +59,9 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
 
     @Volatile
     private var onDoneCallback: (() -> Unit)? = null
+
+    @Volatile
+    private var pendingLocalSpeech: Pair<String, ((Boolean) -> Unit)?>? = null
 
     val isSpeaking: Boolean
         get() = aiPlaying || tts?.isSpeaking == true
@@ -84,6 +87,10 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
                     }
                 }
             })
+            pendingLocalSpeech?.let { (queuedText, queuedOnStart) ->
+                pendingLocalSpeech = null
+                speakLocalMaleTts(queuedText, queuedOnStart)
+            }
         }
     }
 
@@ -141,12 +148,21 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
         onDoneCallback = onDone
 
         val useAiVoice = prefs.getBoolean(AssistantPrefs.KEY_USE_AI_VOICE, true)
+        val apiKey = prefs.getString(AssistantPrefs.KEY_API_KEY, "").orEmpty().trim()
+        val providerName = prefs.getString(AssistantPrefs.KEY_PROVIDER, AiProvider.GOOGLE_AI_STUDIO.name)
+        val baseUrl = prefs.getString(AssistantPrefs.KEY_BASE_URL, "")
+            .orEmpty().trim().trimEnd('/').ifEmpty { AiProvider.GOOGLE_AI_STUDIO.defaultBaseUrl }
         val voiceName = prefs.getString(AssistantPrefs.KEY_MALE_VOICE, "Charon")
             .orEmpty().ifEmpty { "Charon" }
 
-        if (useAiVoice) {
+        val canUseGoogleTts = useAiVoice &&
+            apiKey.isNotEmpty() &&
+            (providerName == AiProvider.GOOGLE_AI_STUDIO.name ||
+                baseUrl.contains("generativelanguage.googleapis.com", ignoreCase = true))
+
+        if (canUseGoogleTts) {
             audioJob = scope.launch {
-                val played = trySpeakWithFirebaseTts(clean, voiceName, onStart)
+                val played = trySpeakWithGoogleTts(apiKey, baseUrl, clean, voiceName, onStart)
                 if (!played) {
                     mainHandler.post { speakLocalMaleTts(clean, onStart) }
                 }
@@ -156,66 +172,101 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    @OptIn(PublicPreviewAPI::class)
-    private suspend fun trySpeakWithFirebaseTts(
+    private fun trySpeakWithGoogleTts(
+        apiKey: String,
+        baseUrl: String,
         text: String,
         voiceName: String,
         onStart: ((usedAiVoice: Boolean) -> Unit)?
     ): Boolean {
-        return try {
-            if (!ensureFirebaseInitialized(appContext)) {
-                Log.w(TAG, "FirebaseApp not initialized; using local deep male TTS fallback.")
-                return false
-            }
-            val ttsModel = Firebase.ai.generativeModel(
-                modelName = TTS_MODEL,
-                generationConfig = generationConfig {
-                    responseModalities = listOf(ResponseModality.AUDIO)
-                    speechConfig = SpeechConfig(voice = FirebaseVoice(voiceName = voiceName))
-                }
+        val ttsModel = prefs.getString(AssistantPrefs.KEY_TTS_MODEL, VoiceProfiles.DEFAULT_TTS_MODEL)
+            .orEmpty().trim().ifEmpty { VoiceProfiles.DEFAULT_TTS_MODEL }
+
+        val rootUrl = if (baseUrl.contains("generativelanguage.googleapis.com", ignoreCase = true)) {
+            baseUrl.substringBefore("/models").trimEnd('/')
+        } else {
+            AiProvider.GOOGLE_AI_STUDIO.defaultBaseUrl
+        }
+        val url = "$rootUrl/models/$ttsModel:generateContent"
+
+        val payload = JSONObject().apply {
+            put(
+                "contents",
+                JSONArray().put(
+                    JSONObject().put(
+                        "parts",
+                        JSONArray().put(
+                            JSONObject().put(
+                                "text",
+                                "Say in a warm, natural deep Pakistani male friend voice: ${text.take(450)}"
+                            )
+                        )
+                    )
+                )
             )
+            put(
+                "generationConfig",
+                JSONObject()
+                    .put("responseModalities", JSONArray().put("AUDIO"))
+                    .put(
+                        "speechConfig",
+                        JSONObject().put(
+                            "voiceConfig",
+                            JSONObject().put(
+                                "prebuiltVoiceConfig",
+                                JSONObject().put("voiceName", voiceName)
+                            )
+                        )
+                    )
+            )
+        }
 
-            val prompt = "Speak warmly in a natural deep Pakistani male friend voice: ${text.take(450)}"
-            val stream = ByteArrayOutputStream()
-            var sampleRate = 24000
+        val req = Request.Builder()
+            .url(url)
+            .header("x-goog-api-key", apiKey)
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
 
-            withTimeout(TTS_TIMEOUT_MS) {
-                val response = ttsModel.generateContent(prompt)
-                for (candidate in response.candidates) {
-                    for (part in candidate.content.parts) {
-                        if (part is InlineDataPart) {
-                            val mime = part.mimeType
-                            Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull()?.let {
-                                sampleRate = it
-                            }
-                            stream.write(part.inlineData)
-                        }
-                    }
+        return try {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    Log.w(TAG, "Google TTS HTTP ${resp.code}, using free local male TTS fallback")
+                    return false
                 }
+                val body = resp.body?.string().orEmpty()
+                val json = JSONObject(body)
+                val inline = json.getJSONArray("candidates")
+                    .getJSONObject(0)
+                    .getJSONObject("content")
+                    .getJSONArray("parts")
+                    .getJSONObject(0)
+                    .getJSONObject("inlineData")
+
+                val mime = inline.optString("mimeType", "audio/L16;codec=pcm;rate=24000")
+                val b64 = inline.optString("data", "")
+                if (b64.isEmpty()) return false
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                if (bytes.isEmpty()) return false
+
+                aiPlaying = true
+                mainHandler.post { onStart?.invoke(true) }
+
+                val isWav = bytes.size > 44 &&
+                    bytes[0] == 'R'.code.toByte() &&
+                    bytes[1] == 'I'.code.toByte() &&
+                    bytes[2] == 'F'.code.toByte() &&
+                    bytes[3] == 'F'.code.toByte()
+
+                if (isWav) {
+                    playWavBytes(bytes)
+                } else {
+                    val rate = Regex("rate=(\\d+)").find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: 24000
+                    playPcmBytes(bytes, rate)
+                }
+                true
             }
-
-            val bytes = stream.toByteArray()
-            if (bytes.isEmpty()) return false
-
-            aiPlaying = true
-            mainHandler.post { onStart?.invoke(true) }
-
-            val isWav = bytes.size > 44 &&
-                bytes[0] == 'R'.code.toByte() &&
-                bytes[1] == 'I'.code.toByte() &&
-                bytes[2] == 'F'.code.toByte() &&
-                bytes[3] == 'F'.code.toByte()
-
-            if (isWav) {
-                playWavBytes(bytes)
-            } else {
-                playPcmBytes(bytes, sampleRate)
-            }
-            true
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Firebase AI TTS unavailable, falling back to local male TTS", e)
+            Log.w(TAG, "Google AI TTS unavailable, falling back to free local male TTS", e)
             aiPlaying = false
             false
         }
@@ -318,8 +369,7 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
         onStart: ((usedAiVoice: Boolean) -> Unit)?
     ) {
         if (!isTtsReady) {
-            onDoneCallback?.invoke()
-            onDoneCallback = null
+            pendingLocalSpeech = text to onStart
             return
         }
         onStart?.invoke(false)
@@ -345,6 +395,7 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
 
     fun stop() {
         aiPlaying = false
+        pendingLocalSpeech = null
         audioJob?.cancel()
         audioJob = null
         try {

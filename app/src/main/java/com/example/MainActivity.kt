@@ -3,6 +3,7 @@ package com.example
 import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -12,6 +13,7 @@ import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -51,8 +53,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -60,18 +62,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ai.AssistantPrefs
-import com.example.ai.configureAppCheck
 import com.example.ui.ZainTab
+import com.example.ui.ZainUiState
 import com.example.ui.ZainViewModel
 import com.example.ui.screens.ChatMemoryScreen
 import com.example.ui.screens.ControlsScreen
 import com.example.ui.screens.OrbHomeScreen
 import com.example.ui.screens.VoiceSettingsScreen
-import com.example.ui.theme.CardSlate
-import com.example.ui.theme.DeepNavy
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.TextSecondary
-import com.example.ui.theme.VoidBlack
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.PorcelainBg
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SapphireCyan
+import com.example.ui.theme.SapphireLight
 import com.example.ui.theme.ZainVoiceAITheme
 import com.example.voice.AssistantDeviceAdminReceiver
 import com.example.voice.AssistantForegroundService
@@ -84,10 +86,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // STEP 1: Configure App Check with launch intent before any UI, ViewModels, or Firebase ops
-        configureAppCheck(this, intent)
-
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                PorcelainBg.toArgb(),
+                PorcelainBg.toArgb()
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                PureWhite.toArgb(),
+                PureWhite.toArgb()
+            )
+        )
 
         setContent {
             ZainVoiceAITheme {
@@ -146,6 +154,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
             Toast.makeText(context, "Mic permission allow karein", Toast.LENGTH_SHORT).show()
             return
         }
+        viewModel.stopVoice()
         viewModel.setSilentMode(silent)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -193,7 +202,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
     }
 
     fun toggleAlwaysOn() {
-        val prefs = context.getSharedPreferences(AssistantPrefs.NAME, android.content.Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(AssistantPrefs.NAME, Context.MODE_PRIVATE)
         if (AssistantForegroundService.isRunning) {
             prefs.edit().putBoolean(AssistantPrefs.KEY_ALWAYS_ON, false).apply()
             context.stopService(Intent(context, AssistantForegroundService::class.java))
@@ -242,11 +251,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DeepNavy, VoidBlack, VoidBlack)
-                )
-            )
+            .background(PorcelainBg)
     ) {
         val useRail = maxWidth >= 600.dp
 
@@ -257,8 +262,8 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                     .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 NavigationRail(
-                    containerColor = VoidBlack,
-                    contentColor = NeonCyan
+                    containerColor = PureWhite,
+                    contentColor = SapphireCyan
                 ) {
                     navItems.forEach { (tab, label, icons) ->
                         val selected = uiState.selectedTab == tab
@@ -273,11 +278,11 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                             },
                             label = { Text(label) },
                             colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = NeonCyan,
-                                selectedTextColor = NeonCyan,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary,
-                                indicatorColor = CardSlate
+                                selectedIconColor = SapphireCyan,
+                                selectedTextColor = SapphireCyan,
+                                unselectedIconColor = InkSecondary,
+                                unselectedTextColor = InkSecondary,
+                                indicatorColor = SapphireLight
                             )
                         )
                     }
@@ -305,7 +310,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
                     NavigationBar(
-                        containerColor = DeepNavy,
+                        containerColor = PureWhite,
                         windowInsets = WindowInsets.navigationBars
                     ) {
                         navItems.forEach { (tab, label, icons) ->
@@ -322,11 +327,11 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
                                 },
                                 label = { Text(label) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = NeonCyan,
-                                    selectedTextColor = NeonCyan,
-                                    unselectedIconColor = TextSecondary,
-                                    unselectedTextColor = TextSecondary,
-                                    indicatorColor = CardSlate
+                                    selectedIconColor = SapphireCyan,
+                                    selectedTextColor = SapphireCyan,
+                                    unselectedIconColor = InkSecondary,
+                                    unselectedTextColor = InkSecondary,
+                                    indicatorColor = SapphireLight
                                 )
                             )
                         }
@@ -351,7 +356,7 @@ private fun ZainAppRoot(viewModel: ZainViewModel) {
 
 @Composable
 private fun ZainTabContent(
-    uiState: com.example.ui.ZainUiState,
+    uiState: ZainUiState,
     viewModel: ZainViewModel,
     onStartVoice: (Boolean) -> Unit,
     onToggleOrb: () -> Unit,
@@ -369,6 +374,9 @@ private fun ZainTabContent(
             onToggleFloatingOrb = onToggleOrb,
             onMuteVoice = viewModel::stopVoice,
             onSendCommand = viewModel::handleCommand,
+            onSaveQuickSetup = { p, k, u, m -> viewModel.saveAiConfiguration(p, k, u, m) },
+            onSkipSetup = viewModel::skipInitialSetup,
+            onOpenVoiceSetup = { viewModel.selectTab(ZainTab.VOICE) },
             onOpenControls = { viewModel.selectTab(ZainTab.CONTROLS) },
             onDismissError = viewModel::dismissError,
             modifier = modifier
@@ -395,9 +403,11 @@ private fun ZainTabContent(
 
         ZainTab.VOICE -> VoiceSettingsScreen(
             uiState = uiState,
+            onSelectProvider = viewModel::selectProviderPreset,
+            onSaveAiConfig = viewModel::saveAiConfiguration,
+            onTestConnection = viewModel::testAiConnection,
             onToggleAiVoice = viewModel::setUseAiVoice,
             onSelectVoice = viewModel::selectMaleVoice,
-            onSelectModelPref = viewModel::selectModelPreference,
             onTestVoice = viewModel::testMaleVoice,
             onStopVoice = viewModel::stopVoice,
             modifier = modifier

@@ -11,13 +11,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.ActionExecutor
-import com.example.ai.AiModelPreference
+import com.example.ai.AiProvider
 import com.example.ai.AssistantMemoryStore
 import com.example.ai.AssistantPrefs
 import com.example.ai.ChatTurn
 import com.example.ai.OrbVisualState
 import com.example.ai.VoiceCommandParser
 import com.example.ai.VoiceEngine
+import com.example.ai.VoiceProfiles
 import com.example.voice.AssistantAccessibilityService
 import com.example.voice.AssistantDeviceAdminReceiver
 import com.example.voice.AssistantForegroundService
@@ -51,11 +52,18 @@ data class ZainUiState(
     val lastReply: String = "Assalam o Alaikum dost! Main Zain hoon. Tap karke baat karo ya hold karke silent kaam karwao.",
     val lastActionType: String = "READY",
     val lastError: String? = null,
+    val setupNotice: String? = null,
     val lastUsedAiVoice: Boolean? = null,
     val isSilentModeActive: Boolean = false,
+    val provider: AiProvider = AiProvider.GOOGLE_AI_STUDIO,
+    val apiKey: String = "",
+    val baseUrl: String = AiProvider.GOOGLE_AI_STUDIO.defaultBaseUrl,
+    val model: String = AiProvider.GOOGLE_AI_STUDIO.defaultModel,
+    val ttsModel: String = VoiceProfiles.DEFAULT_TTS_MODEL,
+    val setupDone: Boolean = false,
+    val isTestingConnection: Boolean = false,
     val useAiVoice: Boolean = true,
     val selectedMaleVoice: String = "Charon",
-    val modelPreference: AiModelPreference = AiModelPreference.AUTO_FREE,
     val status: SystemStatus = SystemStatus(),
     val facts: List<String> = emptyList(),
     val history: List<ChatTurn> = emptyList()
@@ -79,14 +87,27 @@ class ZainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadInitialState(): ZainUiState {
-        val prefName = prefs.getString(AssistantPrefs.KEY_MODEL_PREF, AiModelPreference.AUTO_FREE.name)
-        val modelPref = AiModelPreference.entries.firstOrNull { it.name == prefName }
-            ?: AiModelPreference.AUTO_FREE
+        val providerName = prefs.getString(AssistantPrefs.KEY_PROVIDER, AiProvider.GOOGLE_AI_STUDIO.name)
+        val provider = AiProvider.entries.firstOrNull { it.name == providerName }
+            ?: AiProvider.GOOGLE_AI_STUDIO
+        val apiKey = prefs.getString(AssistantPrefs.KEY_API_KEY, "").orEmpty()
+        val baseUrl = prefs.getString(AssistantPrefs.KEY_BASE_URL, provider.defaultBaseUrl)
+            .orEmpty().ifBlank { provider.defaultBaseUrl }
+        val model = prefs.getString(AssistantPrefs.KEY_MODEL, provider.defaultModel)
+            .orEmpty().ifBlank { provider.defaultModel }
+        val ttsModel = prefs.getString(AssistantPrefs.KEY_TTS_MODEL, VoiceProfiles.DEFAULT_TTS_MODEL)
+            .orEmpty().ifBlank { VoiceProfiles.DEFAULT_TTS_MODEL }
+
         return ZainUiState(
+            provider = provider,
+            apiKey = apiKey,
+            baseUrl = baseUrl,
+            model = model,
+            ttsModel = ttsModel,
+            setupDone = prefs.getBoolean(AssistantPrefs.KEY_SETUP_DONE, apiKey.isNotBlank()),
             useAiVoice = prefs.getBoolean(AssistantPrefs.KEY_USE_AI_VOICE, true),
             selectedMaleVoice = prefs.getString(AssistantPrefs.KEY_MALE_VOICE, "Charon")
-                .orEmpty().ifEmpty { "Charon" },
-            modelPreference = modelPref
+                .orEmpty().ifEmpty { "Charon" }
         )
     }
 
@@ -168,6 +189,103 @@ class ZainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(orbState = OrbVisualState.IDLE) }
     }
 
+    fun selectProviderPreset(provider: AiProvider) {
+        prefs.edit()
+            .putString(AssistantPrefs.KEY_PROVIDER, provider.name)
+            .putString(AssistantPrefs.KEY_BASE_URL, provider.defaultBaseUrl)
+            .putString(AssistantPrefs.KEY_MODEL, provider.defaultModel)
+            .apply()
+        _uiState.update {
+            it.copy(
+                provider = provider,
+                baseUrl = provider.defaultBaseUrl,
+                model = provider.defaultModel,
+                setupNotice = null
+            )
+        }
+    }
+
+    fun saveAiConfiguration(
+        provider: AiProvider,
+        apiKey: String,
+        baseUrl: String,
+        model: String,
+        ttsModel: String = _uiState.value.ttsModel
+    ) {
+        val cleanKey = apiKey.trim()
+        val cleanUrl = baseUrl.trim().trimEnd('/').ifEmpty { provider.defaultBaseUrl }
+        val cleanModel = model.trim().ifEmpty { provider.defaultModel }
+        val cleanTts = ttsModel.trim().ifEmpty { VoiceProfiles.DEFAULT_TTS_MODEL }
+
+        prefs.edit()
+            .putString(AssistantPrefs.KEY_PROVIDER, provider.name)
+            .putString(AssistantPrefs.KEY_API_KEY, cleanKey)
+            .putString(AssistantPrefs.KEY_BASE_URL, cleanUrl)
+            .putString(AssistantPrefs.KEY_MODEL, cleanModel)
+            .putString(AssistantPrefs.KEY_TTS_MODEL, cleanTts)
+            .putBoolean(AssistantPrefs.KEY_SETUP_DONE, true)
+            .apply()
+
+        _uiState.update {
+            it.copy(
+                provider = provider,
+                apiKey = cleanKey,
+                baseUrl = cleanUrl,
+                model = cleanModel,
+                ttsModel = cleanTts,
+                setupDone = true,
+                lastError = null,
+                setupNotice = if (cleanKey.isNotEmpty()) {
+                    "${provider.title} setup save ho gaya!"
+                } else {
+                    "Offline mode saved (API key khali hai)."
+                }
+            )
+        }
+    }
+
+    fun skipInitialSetup() {
+        prefs.edit().putBoolean(AssistantPrefs.KEY_SETUP_DONE, true).apply()
+        _uiState.update { it.copy(setupDone = true) }
+    }
+
+    fun testAiConnection() {
+        if (_uiState.value.apiKey.isBlank()) {
+            _uiState.update { it.copy(setupNotice = "Pehle API key paste aur Save karein.") }
+            return
+        }
+        _uiState.update { it.copy(isTestingConnection = true, setupNotice = "AI connection check ho raha hai...") }
+        viewModelScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                parser.parseWithAi(
+                    command = "Salam Zain, sirf 1 chhota jumla bolo test ke liye.",
+                    screenContext = "",
+                    factsSummary = "",
+                    chatHistory = ""
+                )
+            }
+            res.fold(
+                onSuccess = { act ->
+                    _uiState.update {
+                        it.copy(
+                            isTestingConnection = false,
+                            setupNotice = "Connected! Reply: ${act.reply}"
+                        )
+                    }
+                    voiceEngine.speak(act.reply)
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isTestingConnection = false,
+                            setupNotice = err.localizedMessage ?: "Connection fail hua."
+                        )
+                    }
+                }
+            )
+        }
+    }
+
     fun setUseAiVoice(enabled: Boolean) {
         prefs.edit().putBoolean(AssistantPrefs.KEY_USE_AI_VOICE, enabled).apply()
         _uiState.update { it.copy(useAiVoice = enabled) }
@@ -176,11 +294,6 @@ class ZainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectMaleVoice(voiceId: String) {
         prefs.edit().putString(AssistantPrefs.KEY_MALE_VOICE, voiceId).apply()
         _uiState.update { it.copy(selectedMaleVoice = voiceId) }
-    }
-
-    fun selectModelPreference(pref: AiModelPreference) {
-        prefs.edit().putString(AssistantPrefs.KEY_MODEL_PREF, pref.name).apply()
-        _uiState.update { it.copy(modelPreference = pref) }
     }
 
     fun dismissError() {

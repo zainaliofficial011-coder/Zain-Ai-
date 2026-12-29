@@ -39,11 +39,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ai.OrbVisualState
-import com.example.ui.theme.NeonAmber
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonEmerald
-import com.example.ui.theme.NeonIndigo
-import com.example.ui.theme.NeonRose
+import com.example.ui.theme.AmberSilent
+import com.example.ui.theme.ElectricIndigo
+import com.example.ui.theme.EmeraldActive
+import com.example.ui.theme.RoseListening
+import com.example.ui.theme.SapphireCyan
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -54,7 +54,7 @@ fun ZainOrbCanvas(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 196.dp
+    size: Dp = 188.dp
 ) {
     val haptic = LocalHapticFeedback.current
     val transition = rememberInfiniteTransition(label = "orb_transition")
@@ -88,18 +88,18 @@ fun ZainOrbCanvas(
     )
 
     val primaryColor = when (orbState) {
-        OrbVisualState.IDLE -> NeonCyan
-        OrbVisualState.LISTENING_TALK -> NeonRose
-        OrbVisualState.LISTENING_SILENT -> NeonAmber
-        OrbVisualState.THINKING -> NeonCyan
-        OrbVisualState.SPEAKING -> NeonEmerald
+        OrbVisualState.IDLE -> SapphireCyan
+        OrbVisualState.LISTENING_TALK -> RoseListening
+        OrbVisualState.LISTENING_SILENT -> AmberSilent
+        OrbVisualState.THINKING -> SapphireCyan
+        OrbVisualState.SPEAKING -> EmeraldActive
     }
     val secondaryColor = when (orbState) {
-        OrbVisualState.IDLE -> NeonIndigo
-        OrbVisualState.LISTENING_TALK -> NeonIndigo
+        OrbVisualState.IDLE -> ElectricIndigo
+        OrbVisualState.LISTENING_TALK -> ElectricIndigo
         OrbVisualState.LISTENING_SILENT -> Color(0xFFEA580C)
-        OrbVisualState.THINKING -> NeonIndigo
-        OrbVisualState.SPEAKING -> NeonCyan
+        OrbVisualState.THINKING -> ElectricIndigo
+        OrbVisualState.SPEAKING -> SapphireCyan
     }
 
     val desc = when (orbState) {
@@ -107,7 +107,7 @@ fun ZainOrbCanvas(
         OrbVisualState.LISTENING_TALK -> "Listening in talk and act mode."
         OrbVisualState.LISTENING_SILENT -> "Listening in silent action mode."
         OrbVisualState.THINKING -> "Thinking and executing command."
-        OrbVisualState.SPEAKING -> "Speaking reply in AI male voice. Tap to mute."
+        OrbVisualState.SPEAKING -> "Speaking reply in male voice. Tap to mute."
     }
 
     Box(
@@ -134,12 +134,11 @@ fun ZainOrbCanvas(
             val maxR = minOf(this.size.width, this.size.height) / 2f
             val wave = sin(pulse * PI).toFloat()
 
-            // Outer ambient halo
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        primaryColor.copy(alpha = 0.28f + 0.14f * wave),
-                        secondaryColor.copy(alpha = 0.08f),
+                        primaryColor.copy(alpha = 0.22f + 0.12f * wave),
+                        secondaryColor.copy(alpha = 0.06f),
                         Color.Transparent
                     ),
                     center = center,
@@ -149,41 +148,38 @@ fun ZainOrbCanvas(
                 center = center
             )
 
-            // Outer concentric acoustic ring
             val ring1Radius = maxR * (0.76f + 0.07f * pulse)
             drawCircle(
-                color = primaryColor.copy(alpha = 0.22f + 0.2f * (1f - pulse)),
+                color = primaryColor.copy(alpha = 0.28f + 0.2f * (1f - pulse)),
                 radius = ring1Radius,
                 center = center,
                 style = Stroke(width = 2.dp.toPx())
             )
 
-            // Rotating orbital arc
             val arcRadius = maxR * 0.66f
             drawArc(
                 brush = Brush.sweepGradient(
                     colors = listOf(
                         Color.Transparent,
                         primaryColor.copy(alpha = 0.9f),
-                        secondaryColor.copy(alpha = 0.6f),
+                        secondaryColor.copy(alpha = 0.65f),
                         Color.Transparent
                     ),
                     center = center
                 ),
                 startAngle = spin,
-                sweepAngle = if (orbState == OrbVisualState.THINKING) 220f else 140f,
+                sweepAngle = if (orbState == OrbVisualState.THINKING) 220f else 145f,
                 useCenter = false,
                 topLeft = Offset(center.x - arcRadius, center.y - arcRadius),
                 size = Size(arcRadius * 2f, arcRadius * 2f),
                 style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Core glowing sphere
-            val coreRadius = maxR * (0.48f + 0.04f * wave)
+            val coreRadius = maxR * (0.48f + 0.035f * wave)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.95f),
+                        Color(0xFFE0F2FE),
                         primaryColor,
                         secondaryColor
                     ),
@@ -194,12 +190,11 @@ fun ZainOrbCanvas(
                 center = center
             )
 
-            // Specular crisp rim
             drawCircle(
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color.White.copy(alpha = 0.8f),
                 radius = coreRadius,
                 center = center,
-                style = Stroke(width = 1.5.dp.toPx())
+                style = Stroke(width = 2.dp.toPx())
             )
         }
 
@@ -211,7 +206,7 @@ fun ZainOrbCanvas(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color(0xFF04101A),
+            tint = Color.White,
             modifier = Modifier.size(38.dp)
         )
     }
