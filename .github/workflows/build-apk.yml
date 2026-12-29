@@ -41,7 +41,7 @@ jobs:
           elif command -v sdkmanager >/dev/null 2>&1; then
             SDKMANAGER="$(command -v sdkmanager)"
           elif [ -x "$SDK_ROOT/tools/bin/sdkmanager" ]; then
-            SDKMANAGER="$(command -v sdkmanager)"
+            SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
           fi
 
           if [ -z "$SDKMANAGER" ]; then
