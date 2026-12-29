@@ -163,6 +163,10 @@ class VoiceEngine(context: Context) : TextToSpeech.OnInitListener {
         onStart: ((usedAiVoice: Boolean) -> Unit)?
     ): Boolean {
         return try {
+            if (!ensureFirebaseInitialized(appContext)) {
+                Log.w(TAG, "FirebaseApp not initialized; using local deep male TTS fallback.")
+                return false
+            }
             val ttsModel = Firebase.ai.generativeModel(
                 modelName = TTS_MODEL,
                 generationConfig = generationConfig {

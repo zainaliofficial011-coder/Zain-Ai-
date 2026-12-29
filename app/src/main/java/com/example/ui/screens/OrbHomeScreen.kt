@@ -307,7 +307,7 @@ fun OrbHomeScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (uiState.status.orbShowing) "Hide Floating Orb" else "Show Floating Orb",
+                            text = if (uiState.status.orbShowing) "Hide Orb" else "Show Orb",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

@@ -229,6 +229,13 @@ class VoiceCommandParser(private val context: Context) {
         factsSummary: String,
         chatHistory: String
     ): Result<AssistantAction> {
+        if (!ensureFirebaseInitialized(context)) {
+            return Result.failure(
+                IllegalStateException(
+                    "Firebase config missing in APK. Push app/google-services.json to GitHub (or add GOOGLE_SERVICES_JSON secret) and rebuild."
+                )
+            )
+        }
         val prefs = context.getSharedPreferences(AssistantPrefs.NAME, Context.MODE_PRIVATE)
         val modelPref = prefs.getString(AssistantPrefs.KEY_MODEL_PREF, AiModelPreference.AUTO_FREE.name)
         val useLiteOnly = modelPref == AiModelPreference.FAST_LITE.name
