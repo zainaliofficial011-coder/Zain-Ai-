@@ -76,15 +76,20 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Wrote app/google-services.json from GitHub secret."
+            if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\r\n ' | base64 -d > app/google-services.json
+            fi
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
           fi
           if [ ! -f app/google-services.json ]; then
-            echo "ERROR: app/google-services.json is missing!"
-            echo "Fix: Upload app/google-services.json to GitHub OR add it as a repository secret named GOOGLE_SERVICES_JSON."
+            echo "ERROR: app/google-services.json GitHub repo mein nahi hai!"
+            echo "Fix: AI Studio se app/google-services.json copy kar ke GitHub repo mein app/google-services.json upload karein, YA GitHub Settings -> Secrets -> Actions mein GOOGLE_SERVICES_JSON secret add karein."
             exit 1
           fi
-          echo "Found app/google-services.json ($(wc -c < app/google-services.json) bytes)"
+          python3 -m json.tool app/google-services.json > /dev/null
+          echo "Verified valid app/google-services.json ($(wc -c < app/google-services.json) bytes)"
 
       - name: Build Debug APK
         shell: bash
